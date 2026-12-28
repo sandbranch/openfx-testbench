@@ -1,5 +1,5 @@
 //! Runs one program inside bubblewrap: no network, no home folder, nothing
-//! writable except a private /tmp and one output folder.
+//! writable except private folders in memory and one output folder.
 
 use crate::Result;
 use std::fs::File;
@@ -33,9 +33,13 @@ pub struct Outcome {
     pub seconds: f64,
 }
 
-/// Limits for each process, so that a runaway plug-in cannot fill the machine.
+/// Limits for each process: 16 GiB of address space, and 256 MiB for one file.
+/// There is no limit on all processes together or on how many there are, so a
+/// hostile plug-in could still use up this computer's memory.
 const MEMORY: &str = "--as=17179869184";
 const FILE_SIZE: &str = "--fsize=268435456";
+/// For each folder that lives in memory: 1 GiB.
+const FOLDER_SIZE: &str = "1073741824";
 
 pub fn run(job: &Job) -> Result<Outcome> {
     let mut cmd = Command::new("bwrap");
@@ -48,9 +52,9 @@ pub fn run(job: &Job) -> Result<Outcome> {
     .args(["--uid", "1000", "--gid", "1000", "--hostname", "testbench"])
     .args(["--setenv", "PATH", "/usr/bin", "--setenv", "HOME", "/tmp"])
     .args(["--setenv", "LANG", "C.UTF-8"])
-    // Without this, plug-ins built with GNU OpenMP keep every core busy
-    // while they wait, and on a busy computer a render of one second can
-    // take more than twenty.
+    // Without this, threads of GNU OpenMP use the processor while they wait.
+    // LibreNoise 0.2.1, three at a time on a busy 24-thread computer, took
+    // about 1.4 seconds for five small frames without it, and 0.25 with it.
     .args(["--setenv", "OMP_WAIT_POLICY", "passive"])
     .args(["--ro-bind", "/usr", "/usr"]);
     for dir in ["/bin", "/lib", "/lib64"] {
@@ -62,13 +66,19 @@ pub fn run(job: &Job) -> Result<Outcome> {
     for path in ["/etc/ld.so.cache", "/etc/alternatives", "/etc/fonts"] {
         cmd.args(["--ro-bind-try", path, path]);
     }
-    cmd.args(["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]);
+    cmd.args(["--proc", "/proc", "--dev", "/dev"]);
+    for dir in ["/tmp", "/dev/shm"] {
+        cmd.args(["--size", FOLDER_SIZE, "--tmpfs", dir]);
+    }
     for (real, inside) in &job.read {
         cmd.arg("--ro-bind").arg(real).arg(inside);
     }
     cmd.arg("--bind")
         .arg(job.out)
-        .args(["/out", "--chdir", "/out", "--"]);
+        .arg("/out")
+        // These two are folders in memory without a size of their own.
+        .args(["--remount-ro", "/dev", "--remount-ro", "/"])
+        .args(["--chdir", "/out", "--"]);
     cmd.args(["/usr/bin/prlimit", "--core=0", MEMORY, FILE_SIZE])
         .args(&job.argv);
 
@@ -130,7 +140,9 @@ pub fn verify(work: &Path) -> Result<()> {
     std::fs::create_dir_all(&out)?;
     let script = r#"for d in "$1" /home /root; do test -e "$d" && echo "sees $d"; done
         tail -n +3 /proc/net/dev | grep -v '^ *lo:' && echo "sees a network"
-        touch /usr/openfx-testbench 2>/dev/null && echo "can write to /usr"
+        for d in / /usr /dev; do
+            touch "$d/openfx-testbench" 2>/dev/null && echo "can write to $d"
+        done
         echo done"#;
     let argv = ["/bin/sh", "-c", script, "sh", &home]
         .map(String::from)

@@ -118,15 +118,17 @@ impl PluginReport {
 
 type Verdict = (Status, String);
 
-/// Render checks that need a working basic render first.
+/// Checks that need a working basic render first.
 const FOLLOW_UPS: [&str; 5] = ["effect", "repeat", "parameter", "sequence", "animation"];
+/// Checks with other footage: as a clip of one frame, as a clip of five, and moving.
+const OTHER_INPUT: [&str; 3] = ["clean_one_frame", "clean_five_frames", "moving_footage"];
 
 /// At most this many settings are tried in search of one that has an effect.
 const MAX_PARAMS: usize = 40;
 
 /// Tests every plug-in in one bundle.
 pub fn test_bundle(bench: &Bench, recipe: &Recipe) -> Result<Vec<PluginReport>> {
-    let (outcome, ids) = bench.list()?;
+    let (outcome, first_try, ids) = bench.list()?;
     let mut reports = Vec::new();
     if ids.is_empty() {
         let mut report = PluginReport::default();
@@ -151,6 +153,10 @@ pub fn test_bundle(bench: &Bench, recipe: &Recipe) -> Result<Vec<PluginReport>> 
             version,
             ..Default::default()
         };
+        // Listing prints the names first, so it can still go wrong after that.
+        if let Some((status, detail)) = end_verdict(&outcome, first_try) {
+            report.add("listing", status, detail);
+        }
         test_plugin(bench, recipe, &mut report)?;
         reports.push(report);
     }
@@ -166,7 +172,10 @@ pub fn test_bundle(bench: &Bench, recipe: &Recipe) -> Result<Vec<PluginReport>> 
 
 fn test_plugin(bench: &Bench, recipe: &Recipe, report: &mut PluginReport) -> Result<()> {
     let id = report.id.clone();
-    let mut props = bench.properties(&id)?;
+    let (outcome, mut props) = bench.properties(&id)?;
+    if let Some((status, detail)) = end_verdict(&outcome, None) {
+        report.add("properties", status, detail);
+    }
     let mut contexts = props.short(CONTEXTS, "OfxImageEffectContext");
     // ofxtesthost cannot print a transition's properties, and prints nothing
     // when the plug-in crashes. ofxprobe only describes, so it may still work.
@@ -221,40 +230,33 @@ fn test_plugin(bench: &Bench, recipe: &Recipe, report: &mut PluginReport) -> Res
 
     let float = bench.render(&id, &base)?;
     stage_checks(report, host, &float);
-    if let Some(broken) = report.checks.iter().find(|c| c.status != Status::Pass) {
+    let stages = ["load", "create"].iter().filter_map(|n| report.check(n));
+    if let Some(broken) = stages.into_iter().find(|c| c.status != Status::Pass) {
         let verdict = (broken.status, broken.detail.clone());
         for name in ["render_float", "render_8bit"]
             .into_iter()
             .chain(FOLLOW_UPS)
+            .chain(OTHER_INPUT)
         {
             report.add(name, Status::NotRun, "it could not be created");
         }
-        for name in ["clean_picture", "moving_footage"] {
-            report.add(name, Status::NotRun, "it could not be created");
-        }
         second_host(bench, report, &base, &verdict, &verdict, [&float, &float])?;
-        unload_check(report, host, &float);
+        unload_check(report, host, &[&float]);
         return Ok(());
     }
     if let Some(reason) = gpu_only {
         let said = plugin_message(&float.outcome).unwrap_or_default();
         let detail =
             format!("needs a graphics card, which the bench does not cover: {reason} {said}");
+        let verdict = end_verdict(&float.outcome, float.first_try)
+            .unwrap_or((Status::Unsupported, detail.trim().into()));
         for name in ["render_float", "render_8bit"] {
-            report.add_run(
-                name,
-                (Status::Unsupported, detail.trim().into()),
-                host,
-                &float,
-            );
+            report.add_run(name, verdict.clone(), host, &float);
         }
-        for name in FOLLOW_UPS
-            .into_iter()
-            .chain(["clean_picture", "moving_footage"])
-        {
+        for name in FOLLOW_UPS.into_iter().chain(OTHER_INPUT) {
             report.add(name, Status::NotRun, "needs a graphics card");
         }
-        unload_check(report, host, &float);
+        unload_check(report, host, &[&float]);
         return Ok(());
     }
 
@@ -262,10 +264,11 @@ fn test_plugin(bench: &Bench, recipe: &Recipe, report: &mut PluginReport) -> Res
     if float_verdict.0 == Status::Hang {
         // Every further render would only wait for the time limit again.
         report.add_run("render_float", float_verdict.clone(), host, &float);
-        for name in ["render_8bit"].into_iter().chain(FOLLOW_UPS) {
-            report.add(name, Status::NotRun, "the first render hangs");
-        }
-        for name in ["clean_picture", "moving_footage"] {
+        for name in ["render_8bit"]
+            .into_iter()
+            .chain(FOLLOW_UPS)
+            .chain(OTHER_INPUT)
+        {
             report.add(name, Status::NotRun, "the first render hangs");
         }
         second_host(
@@ -276,7 +279,7 @@ fn test_plugin(bench: &Bench, recipe: &Recipe, report: &mut PluginReport) -> Res
             &float_verdict,
             [&float, &float],
         )?;
-        unload_check(report, host, &float);
+        unload_check(report, host, &[&float]);
         return Ok(());
     }
     let byte_request = Request {
@@ -301,10 +304,28 @@ fn test_plugin(bench: &Bench, recipe: &Recipe, report: &mut PluginReport) -> Res
     report.add_run("render_8bit", byte_verdict.clone(), host, &byte);
 
     let moving = moving_footage(bench, report, &base, main.is_some())?;
+    let mut unloaded = vec![main.as_ref().map_or(&float, |(_, run)| *run)];
+    let sequence;
     match &main {
         Some((request, first)) => {
-            follow_ups(bench, report, &props, request, first, moving.as_ref())?;
+            let frames = FRAME..=FRAME + 4;
+            sequence = bench.render(
+                &id,
+                &Request {
+                    frames,
+                    ..request.clone()
+                },
+            )?;
+            follow_ups(
+                bench,
+                report,
+                &props,
+                request,
+                [first, &sequence],
+                moving.as_ref(),
+            )?;
             warnings(report, first);
+            unloaded.push(&sequence);
         }
         None => {
             for name in FOLLOW_UPS {
@@ -315,20 +336,22 @@ fn test_plugin(bench: &Bench, recipe: &Recipe, report: &mut PluginReport) -> Res
 
     // A picture without noise, as titles and graphics are.
     if context == "generator" {
-        report.add(
-            "clean_picture",
-            Status::NotApplicable,
-            "a generator has no input",
-        );
+        for name in ["clean_one_frame", "clean_five_frames"] {
+            report.add(name, Status::NotApplicable, "a generator has no input");
+        }
     } else {
         let depth = main.as_ref().map_or("Float", |(r, _)| r.depth);
-        let request = Request {
-            input: Input::Clean,
-            depth,
-            ..base.clone()
-        };
-        let run = bench.render(&id, &request)?;
-        report.add_run("clean_picture", render_verdict(host, &run), host, &run);
+        // A plug-in may take another path when its clip has no other frames.
+        for (name, last) in [("clean_one_frame", FRAME), ("clean_five_frames", FRAME + 4)] {
+            let request = Request {
+                input: Input::Clean,
+                depth,
+                frames: FRAME..=last,
+                ..base.clone()
+            };
+            let run = bench.render(&id, &request)?;
+            report.add_run(name, render_verdict(host, &run), host, &run);
+        }
     }
 
     second_host(
@@ -339,7 +362,7 @@ fn test_plugin(bench: &Bench, recipe: &Recipe, report: &mut PluginReport) -> Res
         &float_verdict,
         [&byte, &float],
     )?;
-    unload_check(report, host, main.as_ref().map_or(&float, |(_, run)| run));
+    unload_check(report, host, &unloaded);
     Ok(())
 }
 
@@ -388,12 +411,20 @@ fn is_good(status: &str) -> bool {
     status == "kOfxStatOK" || status == "kOfxStatReplyDefault"
 }
 
-/// Destroying the instance, unloading, and the process ending normally.
-fn unload_check(report: &mut PluginReport, host: Host, run: &Rendered) {
+/// Destroying the instance, unloading, and the process ending normally. The
+/// worst of the given runs counts.
+fn unload_check(report: &mut PluginReport, host: Host, runs: &[&Rendered]) {
+    let all = runs.iter().map(|run| (unload_verdict(host, run), run));
+    if let Some((verdict, run)) = all.max_by_key(|(verdict, _)| verdict.0) {
+        report.add_run("unload", verdict, host, run);
+    }
+}
+
+fn unload_verdict(host: Host, run: &Rendered) -> Verdict {
     let o = &run.outcome;
     let destroyed = action_status(&o.stderr, "OfxActionDestroyInstance");
     let unloaded = action_status(&o.stderr, "OfxActionUnload");
-    let verdict = match (host, o.end, &destroyed, &unloaded) {
+    match (host, o.end, &destroyed, &unloaded) {
         (Host::Probe, End::Exit(0), ..) => (Status::Pass, "the process ended normally".to_string()),
         (Host::TestHost, End::Exit(_), Some(d), Some(u)) if is_good(d) && is_good(u) => {
             (Status::Pass, String::new())
@@ -408,8 +439,7 @@ fn unload_check(report: &mut PluginReport, host: Host, run: &Rendered) {
             Status::NotRun,
             "the run ended before the plug-in was unloaded".into(),
         ),
-    };
-    report.add_run("unload", verdict, host, run);
+    }
 }
 
 /// Judges a render at the default settings.
@@ -424,6 +454,9 @@ fn render_verdict(host: Host, run: &Rendered) -> Verdict {
 /// Judges a render on its own, whatever the picture shows. At other settings a
 /// black picture can be right.
 fn sound_verdict(host: Host, run: &Rendered) -> Verdict {
+    if let Some(verdict) = end_verdict(&run.outcome, run.first_try) {
+        return verdict;
+    }
     if !run.complete() {
         return failure(run);
     }
@@ -452,17 +485,21 @@ fn sound_verdict(host: Host, run: &Rendered) -> Verdict {
         );
         return (Status::Note, detail);
     }
-    // The second try went well, but a fault that comes and goes is a fault.
-    match (run.outcome.end, run.first_try) {
-        (End::Exit(_), Some(End::Signal(_))) => {
-            (Status::Crash, "crashed in one of two tries".into())
-        }
-        (End::Exit(_), Some(End::Timeout)) => (
+    (Status::Pass, String::new())
+}
+
+/// A crash or hang of the host process, also when it came after the pictures
+/// were finished or in only one of two tries: a fault that comes and goes is a
+/// fault.
+fn end_verdict(outcome: &Outcome, first_try: Option<End>) -> Option<Verdict> {
+    end_problem(outcome, first_try.is_some()).or(match first_try? {
+        End::Signal(_) => Some((Status::Crash, "crashed in one of two tries".into())),
+        End::Timeout => Some((
             Status::Unresolved,
             "one of two tries ran into the time limit".into(),
-        ),
-        _ => (Status::Pass, String::new()),
-    }
+        )),
+        End::Exit(_) => None,
+    })
 }
 
 /// Whether a "pixel (x,y) = r,g,b,a" line shows anything but zeros.
@@ -500,10 +537,12 @@ fn depth_verdict(host: Host, run: &Rendered, depth: &str) -> Verdict {
             .map(|_| "another one".to_string()),
     };
     match used {
-        Some(used) if used != depth => (
-            Status::Unsupported,
-            format!("the plug-in does not offer it (used: {used})"),
-        ),
+        Some(used) if used != depth => {
+            end_verdict(&run.outcome, run.first_try).unwrap_or_else(|| {
+                let detail = format!("the plug-in does not offer it (used: {used})");
+                (Status::Unsupported, detail)
+            })
+        }
         _ => render_verdict(host, run),
     }
 }
@@ -598,7 +637,7 @@ fn follow_ups(
     report: &mut PluginReport,
     props: &Properties,
     request: &Request,
-    first: &Rendered,
+    [first, sequence]: [&Rendered; 2],
     moving: Option<&(Request, Rendered)>,
 ) -> Result<()> {
     let id = report.id.clone();
@@ -645,7 +684,9 @@ fn follow_ups(
         .and_then(Option::as_ref)
         .map(|p| base.difference(p));
     let steady = repeats == Some(Some(0.0));
+    let sound = sound_verdict(host, &again);
     let verdict = match repeats {
+        _ if sound.0 >= Status::Unresolved => sound,
         Some(Some(0.0)) => (Status::Pass, "identical".into()),
         Some(Some(d)) => (
             Status::Note,
@@ -660,14 +701,7 @@ fn follow_ups(
     report.add_run("repeat", verdict, host, &again);
 
     let last = FRAME + 4;
-    let sequence = bench.render(
-        &id,
-        &Request {
-            frames: FRAME..=last,
-            ..request.clone()
-        },
-    )?;
-    let mut verdict = render_verdict(host, &sequence);
+    let mut verdict = render_verdict(host, sequence);
     if verdict.0 == Status::Pass {
         verdict.1 = format!("{} frames in one go", sequence.pictures.len());
     }
@@ -681,7 +715,7 @@ fn follow_ups(
             );
         }
     }
-    report.add_run("sequence", verdict, host, &sequence);
+    report.add_run("sequence", verdict, host, sequence);
 
     if !steady {
         for name in ["parameter", "animation"] {
@@ -700,6 +734,16 @@ fn follow_ups(
             ..request.clone()
         };
         let run = bench.render(&id, &request)?;
+        let verdict = sound_verdict(request.host, &run);
+        if verdict.0 >= Status::Unresolved {
+            report.add_run("parameter", verdict, request.host, &run);
+            report.add(
+                "animation",
+                Status::NotRun,
+                "the parameter check did not pass",
+            );
+            return Ok(());
+        }
         setups.extend(
             run.pictures
                 .into_iter()
@@ -710,11 +754,12 @@ fn follow_ups(
     let mut search = Search::Nothing(0);
     // Numbers first, because only they can be animated afterwards.
     for numbers in [true, false] {
-        for (request, base) in &setups {
+        for (n, (request, base)) in setups.iter().enumerate() {
             if let Search::Nothing(before) = search {
                 search = find_parameter(bench, report, props, request, base, numbers)?;
+                // The same settings again, on other footage, are not counted twice.
                 if let Search::Nothing(tried) = &mut search {
-                    *tried += before;
+                    *tried = before + if n == 0 { *tried } else { 0 };
                 }
             }
         }
@@ -740,7 +785,10 @@ fn follow_ups(
             return Ok(());
         }
         Search::Nothing(tried) => {
-            let detail = format!("none of {tried} settings tried changed the picture");
+            let detail = format!(
+                "none of {tried} settings changed the picture; inputs tried: {}",
+                setups.len()
+            );
             report.add("parameter", Status::Unresolved, detail);
             report.add(
                 "animation",
@@ -759,7 +807,7 @@ fn follow_ups(
         return Ok(());
     };
     let keys = vec![(FRAME, param.default.clone()), (last, value)];
-    let still = (request.clone(), &sequence);
+    let still = (request.clone(), sequence);
     let setups = std::iter::once(still).chain(moving.map(|(r, run)| (r.clone(), run)));
     let mut last_result = None;
     for (request, plain) in setups {
@@ -773,7 +821,8 @@ fn follow_ups(
             },
         )?;
         let verdict = animation_verdict(&name, &run, plain, request.host);
-        let done = verdict.0 != Status::Unresolved;
+        let done =
+            verdict.0 != Status::Unresolved || end_verdict(&run.outcome, run.first_try).is_some();
         last_result = Some((verdict, request.host, run));
         if done {
             break;
@@ -790,7 +839,7 @@ enum Search {
     Found(String, Vec<f64>),
     /// How many settings were tried in vain.
     Nothing(usize),
-    /// A setting led to a crash or a bad picture, already reported.
+    /// A setting led to a crash, a hang or a bad picture, already reported.
     Problem,
 }
 
@@ -822,7 +871,7 @@ fn find_parameter(
             },
         )?;
         let verdict = sound_verdict(request.host, &run);
-        if verdict.0.is_problem() {
+        if verdict.0 >= Status::Unresolved {
             let detail = format!("with {name} = {text}: {}", verdict.1);
             report.add_run("parameter", (verdict.0, detail), request.host, &run);
             return Ok(Search::Problem);
@@ -964,14 +1013,16 @@ fn second_host(
     let run = bench.render(&report.id, &request)?;
     let theirs = render_verdict(Host::Probe, &run);
     let picture = |r: &Rendered| r.pictures.first().cloned().flatten().map(|p| p.to_8bit());
+    let ended = end_verdict(&run.outcome, run.first_try);
     let verdict = match (verdict.0.is_problem(), theirs.0.is_problem()) {
+        _ if ended.is_some() => ended.unwrap_or(theirs),
         (true, true) => (
             Status::Note,
             format!("has a problem in this host too: {}", theirs.1),
         ),
         (true, false) => (
             Status::Note,
-            "works in this host, so either side may be at fault".into(),
+            "works in this host, so the cause may be on either side".into(),
         ),
         (false, true) => (
             Status::Unresolved,

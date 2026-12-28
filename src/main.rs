@@ -97,7 +97,7 @@ fn options() -> Result<Options> {
 }
 
 /// Our bad plug-ins: the check that must notice each one, and how.
-const BAD: [(&str, &str, Status); 13] = [
+const BAD: [(&str, &str, Status); 15] = [
     ("GOOD", "parameter", Status::Pass),
     ("CRASH_LOAD", "load", Status::Crash),
     ("CRASH_RENDER", "render_float", Status::Crash),
@@ -109,6 +109,8 @@ const BAD: [(&str, &str, Status); 13] = [
     ("SMALL_AREA", "render_float", Status::Note),
     ("EARLY_EXIT", "render_float", Status::Error),
     ("CRASH_UNLOAD", "unload", Status::Crash),
+    ("CRASH_UNLOAD_LATE", "unload", Status::Crash),
+    ("CRASH_REPEAT", "repeat", Status::Crash),
     ("UNSTABLE", "repeat", Status::Note),
     ("DEAF", "parameter", Status::Unresolved),
 ];

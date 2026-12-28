@@ -29,38 +29,40 @@ Made by openfx-testbench 0.1.0 on 2026-12-28, Ubuntu 26.04.1 LTS x86_64, without
 
 Packages with several plug-ins show how many got each result.
 
-| Package | Loads | Float | 8-bit | Repeats | Parameter | Animation | Sequence | Clean picture | Unloads |
-|---|---|---|---|---|---|---|---|---|---|
-| AnalogSEG | pass | pass | unsupported | pass | pass | pass | pass | pass | pass |
-| Asciify | pass | pass | pass | pass | pass | pass | pass | pass | pass |
-| boilify | pass | pass | pass | pass | pass | pass | pass | pass | pass |
-| Colourunder | pass | pass | pass | pass | pass | pass | pass | pass | pass |
-| Datamosh | pass | pass | pass | pass | pass | pass | pass | pass | pass |
-| Fabiocolor Deflicker | pass | unsupported | unsupported | not run | not run | not run | not run | not run | pass |
-| Faded Balancer Pro | pass | pass | unsupported | pass | pass | not run | pass | pass | pass |
-| FilmGate Stabilizer | pass | pass | unsupported | pass | unresolved | not run | pass | pass | pass |
-| Flomfy Denoise | pass | pass | pass | pass | pass | pass | pass | FAIL | pass |
-| Glasspectrum | pass | pass | unsupported | pass | pass | pass | pass | pass | pass |
-| LibreNoise | pass | pass | pass | pass | pass | pass | pass | ERROR | pass |
-| ntsc-rs | pass | pass | pass | pass | pass | pass | pass | pass | pass |
-| Old Cathode | pass | pass | pass | pass | pass | pass | pass | pass | pass |
-| Official OpenFX examples | 5 pass | 4 pass, 1 unsupported | 5 pass | 5 pass | 3 pass, 2 n/a | 3 pass, 2 n/a | 5 pass | 4 pass, 1 n/a | 5 pass |
-| purzOS | 64 pass | 64 pass | 64 pass | 64 pass | 64 pass | 64 pass | 64 pass | 64 pass | 64 pass |
+| Package | Loads | Float | 8-bit | Repeats | Parameter | Animation | Sequence | Clean, 1 frame | Clean, 5 frames | Unloads |
+|---|---|---|---|---|---|---|---|---|---|---|
+| AnalogSEG | pass | pass | unsupported | pass | pass | pass | pass | pass | pass | pass |
+| Asciify | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| boilify | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Colourunder | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Datamosh | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Fabiocolor Deflicker | pass | unsupported | unsupported | not run | not run | not run | not run | not run | not run | pass |
+| Faded Balancer Pro | pass | pass | unsupported | pass | pass | not run | pass | pass | pass | pass |
+| FilmGate Stabilizer | pass | pass | unsupported | pass | unresolved | not run | pass | pass | pass | pass |
+| Flomfy Denoise | pass | pass | pass | pass | pass | pass | pass | FAIL | pass | pass |
+| Glasspectrum | pass | pass | unsupported | pass | pass | pass | pass | pass | pass | pass |
+| LibreNoise | pass | pass | pass | pass | pass | pass | pass | ERROR | ERROR | pass |
+| ntsc-rs | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Old Cathode | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Official OpenFX examples | 5 pass | 4 pass, 1 unsupported | 5 pass | 5 pass | 3 pass, 2 n/a | 3 pass, 2 n/a | 5 pass | 4 pass, 1 n/a | 4 pass, 1 n/a | 5 pass |
+| purzOS | 64 pass | 64 pass | 64 pass | 64 pass | 64 pass | 64 pass | 64 pass | 64 pass | 64 pass | 64 pass |
 
 ## Problems, open questions and remarks
 
 - **Datamosh** (`com.github.ofxdatamosh.Datamosh`), warnings: note. property Source: neither defined in this set nor known to the specification; refused / com.github.ofxdatamosh.Datamosh: OfxImageEffectActionGetFramesNeeded answered kOfxStatOK but set nothing in its out-args; taking it as kOfxStatReplyDefault / plugin fetched clip Source at time 2 but said it needs only 3..3
-  - Whose fault: the plug-in's. When a host asks which frames it needs, version 1.6.0 answers under a property name the specification does not define (it should be OfxImageClipPropFrameRange_Source), so hosts read it as 'only the current frame'. An editor that prepares only the announced frames may then show no effect.
-- **FilmGate Stabilizer** (`com.fabiocolor.filmgatestabilizer`), parameter: unresolved. none of 54 settings tried changed the picture
-  - Whose fault: nobody's, this is expected. It steadies scanned film by its frame edges or perforations. The test picture has none, and the plug-in says so ('no frame edge found') and leaves the picture alone. The bench therefore does not show whether the stabilizing itself works.
-- **Flomfy Denoise** (`com.flomfy.FlomfyDenoise`), clean picture: FAIL. 172800 of 172800 color values are not numbers (NaN or infinity)
-  - Whose fault: the plug-in's. On a smooth gradient without any noise, at the default settings, every pixel becomes NaN, which is no color at all. Both test hosts show it. With a tiny amount of noise added (0.2 percent) the same picture is fine, so camera footage is unlikely to trigger it. Setting Amount to 0 also avoids it.
-- **Flomfy Denoise**, remark: It sometimes hangs or crashes, so one clean run proves little. On a busy 24-thread machine, 300 separate runs of five small frames in ofxtesthost, four at a time, gave 294 good ones, 4 that were stuck until the 20 second limit and 2 that crashed. The likely cause is a race in the plug-in's own thread pool (class Pool in src/fd_core.cpp, version 1.1.0): that class, compiled on its own and given many small jobs, also got stuck.
+  - Cause: in the plug-in. When a host asks which frames it needs, version 1.6.0 answers under a property name the specification does not define (it should be OfxImageClipPropFrameRange_Source), so a host that follows the specification takes it to need only the current frame. An editor that prepares only the announced frames may then show no effect. Both test hosts do hand out the other frames, and there it works.
+- **FilmGate Stabilizer** (`com.fabiocolor.filmgatestabilizer`), parameter: unresolved. none of 27 settings changed the picture; inputs tried: 2
+  - Cause: none, this is expected. It steadies scanned film by its frame edges or perforations. The test picture has none, and the plug-in says so ('no frame edge found') and leaves the picture alone. The bench therefore does not show whether the stabilizing itself works.
+- **Flomfy Denoise** (`com.flomfy.FlomfyDenoise`), clean one frame: FAIL. 172800 of 172800 color values are not numbers (NaN or infinity)
+  - Cause: in the plug-in. It happens when the clip has only one frame, so that there are no neighboring frames to compare with. We saw it at the default settings, in both test hosts, with a smooth gradient in Float and with a noisy still that has black bars; and in ofxtesthost with a still that is part noise, part flat color. So noise alone does not prevent it, though a still with noise everywhere was fine. An 8-bit gradient, plain gray, plain black and a white title on black were fine too. With five frames the same gradient is fine, and so were six moving clips, with black bars among them.
+- **Flomfy Denoise**, remark: It sometimes hangs or crashes, so one clean run proves little. We repeated a render of five small frames in ofxtesthost, four at a time, on a busy 24-thread computer. First set of 300 runs: 4 were stuck until the 20 second limit and 2 crashed. Second set of 300: 5 were stuck, none crashed. Another 300 without the sandbox's memory limit: 3 were stuck, none crashed. The likely cause is a race in the plug-in's thread pool (class Pool in src/fd_core.cpp, version 1.1.0). That class, compiled on its own and given many small jobs, did some rows twice and also got stuck.
+- **Flomfy Denoise**, remark: The download also contains NVIDIA's CUDA runtime (cudart_static), which its THIRD_PARTY_NOTICES.txt places under the NVIDIA CUDA Toolkit End User License Agreement. The plug-in itself is MIT.
 - **Glasspectrum** (`com.glasspectrum.lensemulator`), warnings: note. property OfxPluginPropGrouping: neither defined in this set nor known to the specification; refused
-  - Whose fault: the plug-in's. It sets its menu group under a property name that does not exist (OfxPluginPropGrouping instead of OfxImageEffectPluginPropGrouping), so hosts show it without a group. Rendering is not affected.
-- **LibreNoise** (`org.librenoise.denoiser_v02`), clean picture: ERROR. render failed: kOfxStatFailed
-  - Whose fault: the plug-in's. It measures the noise first, and gives up with a bare error when a picture has none. Both test hosts show it, and with a tiny amount of noise added (0.2 percent) the same picture renders. In an editor this could mean an error on titles and graphics.
-- **LibreNoise**, remark: It can become extremely slow on a busy computer. With three renders at once on a busy 24-thread machine, all 30 runs went over 20 seconds; with OMP_WAIT_POLICY=passive none took over 1.2. Its GNU OpenMP threads use the processor while they wait. The bench sets that variable for every plug-in; an editor that does not may see such pauses.
+  - Cause: in the plug-in. It sets its menu group under a property name that does not exist (OfxPluginPropGrouping instead of OfxImageEffectPluginPropGrouping), so hosts may show it without a group. The pictures were fine.
+- **LibreNoise** (`org.librenoise.denoiser_v02`), clean one frame: ERROR. render failed: kOfxStatFailed
+  - Cause: in the plug-in. By default it measures the noise in the picture first, and it returns an error without a message when it finds none to measure. We saw this in both test hosts with a smooth gradient, a black picture and a white title on black, and in ofxprobe also with a moving shape on a flat background. With a little noise over the whole picture it renders. In an editor this could mean an error on titles, graphics and black frames.
+- **LibreNoise** (`org.librenoise.denoiser_v02`), clean five frames: ERROR. render failed: kOfxStatFailed
+  - Cause: in the plug-in. The same as with one frame.
 
 ## Downloads
 
@@ -99,5 +101,7 @@ Our own plug-ins, each broken in one way. The bench must notice every one.
 | SMALL_AREA | render_float | note | note | yes |
 | EARLY_EXIT | render_float | ERROR | ERROR | yes |
 | CRASH_UNLOAD | unload | CRASH | CRASH | yes |
+| CRASH_UNLOAD_LATE | unload | CRASH | CRASH | yes |
+| CRASH_REPEAT | repeat | CRASH | CRASH | yes |
 | UNSTABLE | repeat | note | note | yes |
 | DEAF | parameter | unresolved | unresolved | yes |

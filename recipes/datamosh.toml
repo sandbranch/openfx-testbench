@@ -10,4 +10,4 @@ expected_files = ["Datamosh.ofx.bundle/Contents/Linux-x86-64/Datamosh.ofx"]
 [[findings]]
 check = "warnings"
 fault = "plug-in"
-text = "When a host asks which frames it needs, version 1.6.0 answers under a property name the specification does not define (it should be OfxImageClipPropFrameRange_Source), so hosts read it as 'only the current frame'. An editor that prepares only the announced frames may then show no effect."
+text = "When a host asks which frames it needs, version 1.6.0 answers under a property name the specification does not define (it should be OfxImageClipPropFrameRange_Source), so a host that follows the specification takes it to need only the current frame. An editor that prepares only the announced frames may then show no effect. Both test hosts do hand out the other frames, and there it works."

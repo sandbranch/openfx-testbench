@@ -7,9 +7,12 @@ url = "https://github.com/erinwnash/LibreNoise/releases/download/v0.2.1/LibreNoi
 sha256 = "73460202ac211a4920f1f497c4fd1f3dabdedfd770d84946c0d6c85e4b126815"
 expected_files = ["LibreNoise_v02.ofx.bundle/Contents/Linux-x86-64/LibreNoise_v02.ofx"]
 
-remarks = ["It can become extremely slow on a busy computer. With three renders at once on a busy 24-thread machine, all 30 runs went over 20 seconds; with OMP_WAIT_POLICY=passive none took over 1.2. Its GNU OpenMP threads use the processor while they wait. The bench sets that variable for every plug-in; an editor that does not may see such pauses."]
+[[findings]]
+check = "clean_one_frame"
+fault = "plug-in"
+text = "By default it measures the noise in the picture first, and it returns an error without a message when it finds none to measure. We saw this in both test hosts with a smooth gradient, a black picture and a white title on black, and in ofxprobe also with a moving shape on a flat background. With a little noise over the whole picture it renders. In an editor this could mean an error on titles, graphics and black frames."
 
 [[findings]]
-check = "clean_picture"
+check = "clean_five_frames"
 fault = "plug-in"
-text = "It measures the noise first, and gives up with a bare error when a picture has none. Both test hosts show it, and with a tiny amount of noise added (0.2 percent) the same picture renders. In an editor this could mean an error on titles and graphics."
+text = "The same as with one frame."

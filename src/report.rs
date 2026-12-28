@@ -69,7 +69,7 @@ const MEANING: &str = "These results say how each plug-in behaves in two small t
     They do not say whether it works in any editor.";
 
 /// The table's columns: a heading and the checks behind it.
-const COLUMNS: [(&str, &[&str]); 9] = [
+const COLUMNS: [(&str, &[&str]); 10] = [
     ("Loads", &["load", "create"]),
     ("Float", &["render_float"]),
     ("8-bit", &["render_8bit"]),
@@ -77,7 +77,8 @@ const COLUMNS: [(&str, &[&str]); 9] = [
     ("Parameter", &["parameter"]),
     ("Animation", &["animation"]),
     ("Sequence", &["sequence", "moving_footage"]),
-    ("Clean picture", &["clean_picture"]),
+    ("Clean, 1 frame", &["clean_one_frame"]),
+    ("Clean, 5 frames", &["clean_five_frames"]),
     ("Unloads", &["unload"]),
 ];
 
@@ -129,6 +130,16 @@ impl Package {
         if let Some(reason) = &self.not_tested {
             return format!("not tested: {reason}");
         }
+        // Not a statement about the plug-in, so the reason comes first.
+        let missing =
+            |p: &PluginReport| p.check("load").is_some_and(|c| c.status == Status::NotRun);
+        if let Some(first) = self
+            .plugins
+            .first()
+            .filter(|_| self.plugins.iter().all(missing))
+        {
+            return format!("not tested: {}", first.checks[0].detail);
+        }
         let count =
             |f: &dyn Fn(&PluginReport) -> bool| self.plugins.iter().filter(|p| f(p)).count();
         let total = self.plugins.len();
@@ -177,7 +188,8 @@ impl Package {
             "sequence",
             "animation",
             "moving_footage",
-            "clean_picture",
+            "clean_one_frame",
+            "clean_five_frames",
         ] {
             let missing = count(&|p| {
                 rendered(p) && p.check(name).is_some_and(|c| c.status == Status::NotRun)
@@ -324,13 +336,13 @@ impl<'a> Results<'a> {
                         Some(f) => (f.fault, f.text.as_str()),
                         None => (Fault::Unresolved, "Nobody has looked into it yet."),
                     };
-                    let fault = match fault {
-                        Fault::PlugIn => "the plug-in's",
-                        Fault::Host => "the test host's",
-                        Fault::Expected => "nobody's, this is expected",
-                        Fault::Unresolved => "unresolved",
+                    let cause = match fault {
+                        Fault::PlugIn => "in the plug-in",
+                        Fault::Host => "in the test host",
+                        Fault::Expected => "none, this is expected",
+                        Fault::Unresolved => "not known",
                     };
-                    writeln!(md, "  - Whose fault: {fault}. {text}")?;
+                    writeln!(md, "  - Cause: {cause}. {text}")?;
                 }
             }
             for remark in &p.remarks {

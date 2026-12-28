@@ -10,4 +10,4 @@ expected_files = ["Glasspectrum.ofx.bundle/Contents/Linux-x86-64/Glasspectrum.of
 [[findings]]
 check = "warnings"
 fault = "plug-in"
-text = "It sets its menu group under a property name that does not exist (OfxPluginPropGrouping instead of OfxImageEffectPluginPropGrouping), so hosts show it without a group. Rendering is not affected."
+text = "It sets its menu group under a property name that does not exist (OfxPluginPropGrouping instead of OfxImageEffectPluginPropGrouping), so hosts may show it without a group. The pictures were fine."

@@ -7,14 +7,17 @@ url = "https://github.com/lukaszomasta/Flomfy_Denoise_OFX/releases/download/v1.1
 sha256 = "500fa58b8e3d433fb8290d89e3b24a56013d1980a8d3c85104f83a9507333a06"
 expected_files = ["FlomfyDenoise.ofx.bundle/Contents/Linux-x86-64/FlomfyDenoise.ofx"]
 
-remarks = ["It sometimes hangs or crashes, so one clean run proves little. On a busy 24-thread machine, 300 separate runs of five small frames in ofxtesthost, four at a time, gave 294 good ones, 4 that were stuck until the 20 second limit and 2 that crashed. The likely cause is a race in the plug-in's own thread pool (class Pool in src/fd_core.cpp, version 1.1.0): that class, compiled on its own and given many small jobs, also got stuck."]
+remarks = [
+    "It sometimes hangs or crashes, so one clean run proves little. We repeated a render of five small frames in ofxtesthost, four at a time, on a busy 24-thread computer. First set of 300 runs: 4 were stuck until the 20 second limit and 2 crashed. Second set of 300: 5 were stuck, none crashed. Another 300 without the sandbox's memory limit: 3 were stuck, none crashed. The likely cause is a race in the plug-in's thread pool (class Pool in src/fd_core.cpp, version 1.1.0). That class, compiled on its own and given many small jobs, did some rows twice and also got stuck.",
+    "The download also contains NVIDIA's CUDA runtime (cudart_static), which its THIRD_PARTY_NOTICES.txt places under the NVIDIA CUDA Toolkit End User License Agreement. The plug-in itself is MIT.",
+]
 
 [[findings]]
-check = "clean_picture"
+check = "clean_one_frame"
 fault = "plug-in"
-text = "On a smooth gradient without any noise, at the default settings, every pixel becomes NaN, which is no color at all. Both test hosts show it. With a tiny amount of noise added (0.2 percent) the same picture is fine, so camera footage is unlikely to trigger it. Setting Amount to 0 also avoids it."
+text = "It happens when the clip has only one frame, so that there are no neighboring frames to compare with. We saw it at the default settings, in both test hosts, with a smooth gradient in Float and with a noisy still that has black bars; and in ofxtesthost with a still that is part noise, part flat color. So noise alone does not prevent it, though a still with noise everywhere was fine. An 8-bit gradient, plain gray, plain black and a white title on black were fine too. With five frames the same gradient is fine, and so were six moving clips, with black bars among them."
 
 [[findings]]
 check = "*"
-fault = "plug-in"
-text = "Most likely the occasional hang or crash described in the remark below."
+fault = "unresolved"
+text = "If this is a hang or a crash, it is most likely the occasional one described in the remark below."

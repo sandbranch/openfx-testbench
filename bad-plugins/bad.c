@@ -5,6 +5,7 @@
  * that multiplies the picture by the "gain" parameter. */
 #include <math.h>
 #include <signal.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -24,6 +25,8 @@ enum {
   SMALL_AREA,
   EARLY_EXIT,
   CRASH_UNLOAD,
+  CRASH_UNLOAD_LATE,
+  CRASH_REPEAT,
   UNSTABLE,
   DEAF
 };
@@ -32,10 +35,26 @@ static OfxHost *gHost;
 static const OfxPropertySuiteV1 *gProp;
 static const OfxImageEffectSuiteV1 *gEffect;
 static const OfxParameterSuiteV1 *gParam;
+static int renders;
 
 /* What a bad pointer does. Writing through one is something a compiler may
  * silently drop. */
 static void crash(void) { raise(SIGSEGV); }
+
+/* The number at the end of the real name of this run's output folder, which the
+ * bench counts up from 0 for each plug-in. -1 if it cannot be found. */
+static int runNumber(void) {
+  char line[8192], root[4096], place[4096];
+  int number = -1;
+  FILE *mounts = fopen("/proc/self/mountinfo", "r");
+  while (mounts && fgets(line, sizeof line, mounts))
+    if (sscanf(line, "%*s %*s %*s %4095s %4095s", root, place) == 2 && !strcmp(place, "/out")) {
+      const char *dash = strrchr(root, '-');
+      if (dash) number = atoi(dash + 1);
+    }
+  if (mounts) fclose(mounts);
+  return number;
+}
 
 static OfxStatus describe(OfxImageEffectHandle effect) {
   OfxPropertySetHandle props;
@@ -84,6 +103,7 @@ static OfxStatus smallArea(OfxImageEffectHandle effect, OfxPropertySetHandle in,
 }
 
 static OfxStatus render(OfxImageEffectHandle effect, OfxPropertySetHandle in) {
+  renders++;
   if (KIND == CRASH_RENDER) crash();
   if (KIND == RETURN_ERROR) return kOfxStatFailed;
   if (KIND == EARLY_EXIT) _exit(0);
@@ -160,6 +180,9 @@ static OfxStatus mainEntry(const char *action, const void *handle, OfxPropertySe
   }
   if (!strcmp(action, kOfxActionUnload)) {
     if (KIND == CRASH_UNLOAD) crash();
+    if (KIND == CRASH_UNLOAD_LATE && renders > 1) crash();
+    /* The repeat check is run 6, after all the pictures it is compared with. */
+    if (KIND == CRASH_REPEAT && runNumber() >= 6) crash();
     return kOfxStatOK;
   }
   if (!strcmp(action, kOfxActionDescribe)) return describe(effect);

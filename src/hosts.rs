@@ -36,6 +36,9 @@ pub struct Tools {
     pub runs: PathBuf,
 }
 
+/// Plug-in identifiers with their versions.
+type Ids = Vec<(String, String)>;
+
 /// Everything needed to run one plug-in bundle.
 pub struct Bench<'a> {
     pub tools: &'a Tools,
@@ -72,8 +75,10 @@ pub struct Request {
     pub frames: RangeInclusive<i32>,
 }
 
-/// The frame that single renders use. It is not 0, so that a plug-in may look
-/// at a few frames before it.
+/// The frame that single renders use, and the first one of a sequence. It is
+/// not 0, so that moving footage has a few frames before it. In ofxtesthost the
+/// clip holds only the frames that are rendered: just this one in a single
+/// render, so a plug-in finds no neighboring frames there.
 pub const FRAME: i32 = 3;
 
 pub struct Rendered {
@@ -143,20 +148,20 @@ impl Bench<'_> {
     }
 
     /// The plug-in identifiers in the bundle, from ofxtesthost --list.
-    pub fn list(&self) -> Result<(Outcome, Vec<(String, String)>)> {
+    pub fn list(&self) -> Result<(Outcome, Option<End>, Ids)> {
         let bundle = format!("/plugin/{}", self.bundle_name());
-        let (outcome, ..) = self.run(
+        let (outcome, first_try, _) = self.run(
             Host::TestHost,
             vec!["--list".into(), "--verbose".into(), bundle],
             true,
         )?;
         let ids = parse_list(&outcome.stdout);
-        Ok((outcome, ids))
+        Ok((outcome, first_try, ids))
     }
 
     /// Everything ofxtesthost can say about one plug-in's properties. Printing
     /// happens before a render, but a crash in that render loses it.
-    pub fn properties(&self, id: &str) -> Result<Properties> {
+    pub fn properties(&self, id: &str) -> Result<(Outcome, Properties)> {
         let args = [
             "--plugin",
             id,
@@ -164,7 +169,8 @@ impl Bench<'_> {
             &format!("/plugin/{}", self.bundle_name()),
         ];
         let (outcome, ..) = self.run(Host::TestHost, args.map(String::from).to_vec(), false)?;
-        Ok(parse_properties(&outcome.stdout))
+        let props = parse_properties(&outcome.stdout);
+        Ok((outcome, props))
     }
 
     /// What ofxprobe says about one plug-in: contexts and parameters.
@@ -405,7 +411,7 @@ pub fn join(values: &[f64], separator: &str) -> String {
         .join(separator)
 }
 
-fn parse_list(stdout: &str) -> Vec<(String, String)> {
+fn parse_list(stdout: &str) -> Ids {
     let line = |l: &str| {
         let (id, rest) = l.split_once(" v")?;
         let (version, _) = rest.split_once("  (/plugin/")?;
