@@ -1,0 +1,37 @@
+# The programs the bench drives, pinned. Nothing here is stored in this
+# repository: it is downloaded into work/ and checked before use.
+
+# ofxtesthost, the OpenFX project's own test host (BSD-3-Clause), from
+# https://lf-aswf.atlassian.net/wiki/spaces/OFX/pages/1639481346
+# Built by the project from openfx commit c82d99cd43e130b517ff9d218a8f071949be5529.
+# "version=4" picks that upload even after the project adds a newer one.
+[test_kit]
+version = "c82d99cd (2026-12-16)"
+license = "BSD-3-Clause"
+url = "https://lf-aswf.atlassian.net/wiki/download/attachments/1639481346/openfx-test-kit-linux-x86_64.tgz?version=4"
+file = "openfx-test-kit-linux-x86_64.tgz"
+sha256 = "20f586ceccd41abfe56eda752b8784ecf5af4cfd2bb347da7216c3bdcca70f50"
+
+# The OpenFX headers (BSD-3-Clause), used to compile our own bad plug-ins.
+[sdk]
+version = "1.5.1"
+license = "BSD-3-Clause"
+url = "https://github.com/AcademySoftwareFoundation/openfx/releases/download/OFX_Release_1.5.1/openfx-linux-ubuntu-1.5.1.tar.gz"
+file = "openfx-linux-ubuntu-1.5.1.tar.gz"
+sha256 = "cc2c2f1b3fb44ccd956c921bf0bc7feeae5b757981d4d1010ec6179bb8adb64e"
+
+# ofxprobe (MIT), the second host. It has no Linux download, so the bench
+# compiles it. A git commit id also proves the content.
+[probe]
+version = "0.10.1 (865d611c)"
+license = "MIT"
+repository = "https://github.com/stoatworks-labs/resolume-ofx-bridge"
+commit = "865d611cc2565ae12d42187bcb75effac87cba11"
+
+# The OpenFX HostSupport library (BSD-3-Clause) that ofxprobe is built on,
+# at the commit ofxprobe itself names.
+[probe_openfx]
+version = "3de640d6"
+license = "BSD-3-Clause"
+repository = "https://github.com/AcademySoftwareFoundation/openfx"
+commit = "3de640d6f645fe6e346acd57e568d8b0a5ae4574"

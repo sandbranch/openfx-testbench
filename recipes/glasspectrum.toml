@@ -1,0 +1,13 @@
+name = "Glasspectrum"
+page = "https://github.com/wbarreto00/Glasspectrum"
+license = "MIT"
+license_url = "https://github.com/wbarreto00/Glasspectrum/blob/v1.0.7/LICENSE"
+version = "1.0.7"
+url = "https://github.com/wbarreto00/Glasspectrum/releases/download/v1.0.7/Glasspectrum-v1.0.7-Linux.zip"
+sha256 = "c28565ee16462bdcd91a136309614a85ec7278c03d5a9abbe5c23dd6d16e9067"
+expected_files = ["Glasspectrum.ofx.bundle/Contents/Linux-x86-64/Glasspectrum.ofx"]
+
+[[findings]]
+check = "warnings"
+fault = "plug-in"
+text = "It sets its menu group under a property name that does not exist (OfxPluginPropGrouping instead of OfxImageEffectPluginPropGrouping), so hosts show it without a group. Rendering is not affected."

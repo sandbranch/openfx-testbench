@@ -1,0 +1,8 @@
+name = "Colourunder"
+page = "https://github.com/stoatworks-labs/colourunder"
+license = "MIT"
+license_url = "https://github.com/stoatworks-labs/colourunder/blob/v0.2.1/LICENSE"
+version = "0.2.1"
+url = "https://github.com/stoatworks-labs/colourunder/releases/download/v0.2.1/colourunder-ofx-linux-x86_64.zip"
+sha256 = "a0c0b116c13958a389a1eca9594b15e8e4be3e8df47daad3cde2592df39c89ad"
+expected_files = ["Colourunder.ofx.bundle/Contents/Linux-x86-64/Colourunder.ofx"]

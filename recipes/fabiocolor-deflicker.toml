@@ -1,0 +1,9 @@
+name = "Fabiocolor Deflicker"
+page = "https://github.com/fabiocolor/fabiocolor-deflicker"
+license = "MIT"
+license_url = "https://github.com/fabiocolor/fabiocolor-deflicker/blob/v1.1.0/LICENSE"
+version = "1.1.0"
+gpu_only = "its CUDA and OpenCL engines both need one, and there is no CPU engine."
+url = "https://github.com/fabiocolor/fabiocolor-deflicker/releases/download/v1.1.0/FabiocolorDeflicker-1.1.0-linux-x64.zip"
+sha256 = "600d5c619681e8fbb315de6fcf3bf78cc3a6d65a5754bb44ec33b866cf25533c"
+expected_files = ["FabiocolorDeflicker.ofx.bundle/Contents/Linux-x86-64/FabiocolorDeflicker.ofx"]

@@ -1,0 +1,8 @@
+name = "ntsc-rs"
+page = "https://github.com/ntsc-rs/ntsc-rs"
+license = "MIT OR Apache-2.0 OR ISC"
+license_url = "https://github.com/ntsc-rs/ntsc-rs/blob/v0.9.7/LICENSE-MIT"
+version = "0.9.7"
+url = "https://github.com/ntsc-rs/ntsc-rs/releases/download/v0.9.7/ntsc-rs-linux-openfx.zip"
+sha256 = "3d8369b638ea7b13714d3587cfe953442972203a9ee43ff8f7b5aa586ce19172"
+expected_files = ["NtscRs.ofx.bundle/Contents/Linux-x86-64/NtscRs.ofx"]

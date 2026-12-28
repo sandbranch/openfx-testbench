@@ -1,0 +1,8 @@
+name = "AnalogSEG"
+page = "https://github.com/nicozarza-cloud/AnalogSEG"
+license = "MIT"
+license_url = "https://github.com/nicozarza-cloud/AnalogSEG/blob/v0.1.0/LICENSE"
+version = "0.1.0"
+url = "https://github.com/nicozarza-cloud/AnalogSEG/releases/download/v0.1.0/AnalogSEG-0.1.0-linux-x86_64.tar.gz"
+sha256 = "dd7b4f4d678e5b5b52d9b0457a0a339d0de3508875e2ac7241f4fc3fcf3b4b72"
+expected_files = ["AnalogSEG.ofx.bundle/Contents/Linux-x86-64/AnalogSEG.ofx"]

@@ -1,0 +1,6 @@
+name = "Advanced Dirt Removal"
+page = "https://github.com/fabiocolor/Advanced-Dirt-Removal"
+license = "MIT, with model weights under CC BY-NC 4.0"
+license_url = "https://github.com/fabiocolor/Advanced-Dirt-Removal/blob/v2.3.2/WEIGHTS_LICENSE"
+version = "2.3.2"
+skip = "the Linux download includes model weights licensed for non-commercial use only (CC BY-NC 4.0), and this version covers permissive plug-ins"

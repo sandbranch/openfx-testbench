@@ -1,0 +1,13 @@
+name = "Datamosh"
+page = "https://github.com/Woysful/ofx-datamosh"
+license = "MIT"
+license_url = "https://github.com/Woysful/ofx-datamosh/blob/v1.6.0/LICENSE"
+version = "1.6.0"
+url = "https://github.com/Woysful/ofx-datamosh/releases/download/v1.6.0/ofx-datamosh-v1.6.0-linux-x86_64.zip"
+sha256 = "abc6be4becdb1a712601cc264b37a82488070c0b0affbd54593509ab1be57888"
+expected_files = ["Datamosh.ofx.bundle/Contents/Linux-x86-64/Datamosh.ofx"]
+
+[[findings]]
+check = "warnings"
+fault = "plug-in"
+text = "When a host asks which frames it needs, version 1.6.0 answers under a property name the specification does not define (it should be OfxImageClipPropFrameRange_Source), so hosts read it as 'only the current frame'. An editor that prepares only the announced frames may then show no effect."

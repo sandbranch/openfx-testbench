@@ -1,0 +1,13 @@
+name = "FilmGate Stabilizer"
+page = "https://github.com/fabiocolor/FilmGate-Stabilizer"
+license = "MIT"
+license_url = "https://github.com/fabiocolor/FilmGate-Stabilizer/blob/v1.5.0/LICENSE"
+version = "1.5.0"
+url = "https://github.com/fabiocolor/FilmGate-Stabilizer/releases/download/v1.5.0/FilmGateStabilizer-1.5.0-linux-x86_64.tar.gz"
+sha256 = "595791a6edbee1b0825e0b3b359e8b2b2716ab98400b049aa5660c346b244814"
+expected_files = ["FilmGateStabilizer.ofx.bundle/Contents/Linux-x86-64/FilmGateStabilizer.ofx"]
+
+[[findings]]
+check = "parameter"
+fault = "expected"
+text = "It steadies scanned film by its frame edges or perforations. The test picture has none, and the plug-in says so ('no frame edge found') and leaves the picture alone. The bench therefore does not show whether the stabilizing itself works."

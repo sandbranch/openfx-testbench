@@ -1,0 +1,8 @@
+name = "Asciify"
+page = "https://github.com/stoatworks-labs/asciify"
+license = "MIT"
+license_url = "https://github.com/stoatworks-labs/asciify/blob/v1.0.8/LICENSE"
+version = "1.0.8"
+url = "https://github.com/stoatworks-labs/asciify/releases/download/v1.0.8/asciify-ofx-linux-x86_64.zip"
+sha256 = "1cf92ae82b1b4eb1c8916ed23c466a52884e68f159a36b249ae76f0d4dd216b4"
+expected_files = ["Asciify.ofx.bundle/Contents/Linux-x86-64/Asciify.ofx"]

@@ -1,0 +1,19 @@
+name = "Official OpenFX examples"
+page = "https://github.com/AcademySoftwareFoundation/openfx"
+license = "BSD-3-Clause"
+license_url = "https://github.com/AcademySoftwareFoundation/openfx/blob/OFX_Release_1.5.1/LICENSE.md"
+version = "1.5.1"
+url = "https://github.com/AcademySoftwareFoundation/openfx/releases/download/OFX_Release_1.5.1/openfx_plugins-linux-ubuntu-1.5.1.tar.gz"
+sha256 = "204cbfd429ff2efae9dd231be190197ee7adac32ab101db08e3105b0fb5e8994"
+expected_files = ["example-Basic.ofx.bundle/Contents/Linux-x86-64/example-Basic.ofx"]
+bundles = 21
+# A filter, a filter with other pixel depths, a shape with its own size, a
+# generator and a transition. If one of these has a problem, the bench is broken.
+only = [
+    "example-Basic.ofx.bundle",
+    "example-Invert.ofx.bundle",
+    "example-Rectangle.ofx.bundle",
+    "example-Generator-support.ofx.bundle",
+    "example-Transition-support.ofx.bundle",
+]
+known_good = true

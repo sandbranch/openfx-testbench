@@ -1,0 +1,8 @@
+name = "boilify"
+page = "https://github.com/Microck/boilify"
+license = "MIT"
+license_url = "https://github.com/Microck/boilify/blob/v1.1.6/LICENSE"
+version = "1.1.6"
+url = "https://github.com/Microck/boilify/releases/download/v1.1.6/boilify-v1.1.6-linux.zip"
+sha256 = "69a1a9ea3916c7eeb0742adcd63c19b59504f03ef3381ea0f03fe90a4f2fa9d0"
+expected_files = ["Boilify.ofx.bundle/Contents/Linux-x86-64/Boilify.ofx"]

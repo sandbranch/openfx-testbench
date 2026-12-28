@@ -1,0 +1,9 @@
+name = "purzOS"
+page = "https://github.com/purzbeats/purzos-ofx"
+license = "MIT"
+license_url = "https://github.com/purzbeats/purzos-ofx/blob/v0.2.0/LICENSE"
+version = "0.2.0"
+url = "https://github.com/purzbeats/purzos-ofx/releases/download/v0.2.0/purzos-ofx-linux-x64.zip"
+sha256 = "1c3afb450024606ed4c2e6f39ef46cc432659ef98e2ece2b59a4b59d219b641e"
+expected_files = ["Bulge.ofx.bundle/Contents/Linux-x86-64/Bulge.ofx", "LICENSE"]
+bundles = 64

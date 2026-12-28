@@ -1,0 +1,8 @@
+name = "Old Cathode"
+page = "https://github.com/stoatworks-labs/old-cathode"
+license = "MIT"
+license_url = "https://github.com/stoatworks-labs/old-cathode/blob/v1.0.10/LICENSE"
+version = "1.0.10"
+url = "https://github.com/stoatworks-labs/old-cathode/releases/download/v1.0.10/old-cathode-ofx-linux-x86_64.zip"
+sha256 = "f9a68e08d7cf070c9f6ef31326cc32bee87aadf6f73b6c48cb85696085355642"
+expected_files = ["OldCathode.ofx.bundle/Contents/Linux-x86-64/OldCathode.ofx"]

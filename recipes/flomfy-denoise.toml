@@ -1,0 +1,20 @@
+name = "Flomfy Denoise"
+page = "https://github.com/lukaszomasta/Flomfy_Denoise_OFX"
+license = "MIT"
+license_url = "https://github.com/lukaszomasta/Flomfy_Denoise_OFX/blob/v1.1.0/LICENSE"
+version = "1.1.0"
+url = "https://github.com/lukaszomasta/Flomfy_Denoise_OFX/releases/download/v1.1.0/FlomfyDenoise-v1.1.0-OpenFX.zip"
+sha256 = "500fa58b8e3d433fb8290d89e3b24a56013d1980a8d3c85104f83a9507333a06"
+expected_files = ["FlomfyDenoise.ofx.bundle/Contents/Linux-x86-64/FlomfyDenoise.ofx"]
+
+remarks = ["It can hang now and then, and the bench has seen it once: a render that takes 1 second was still stuck after 20. In 135 later runs it did not happen. The most likely cause is a race in the plug-in's own thread pool (class Pool in src/fd_core.cpp, version 1.1.0): compiled on its own and given many small jobs, that class got stuck within a minute, after also doing 2 jobs wrongly."]
+
+[[findings]]
+check = "clean_picture"
+fault = "plug-in"
+text = "On a smooth gradient without any noise, at the default settings, every pixel becomes NaN, which is no color at all. Both test hosts show it. With a tiny amount of noise added (0.2 percent) the same picture is fine, so camera footage is unlikely to trigger it. Setting Amount to 0 also avoids it."
+
+[[findings]]
+check = "*"
+fault = "plug-in"
+text = "Most likely the occasional hang described in the remark below."

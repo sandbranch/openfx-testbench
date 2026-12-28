@@ -1,0 +1,8 @@
+name = "Faded Balancer Pro"
+page = "https://github.com/fabiocolor/Faded-Balancer-OFX"
+license = "MIT"
+license_url = "https://github.com/fabiocolor/Faded-Balancer-OFX/blob/v1.9.1/LICENSE"
+version = "1.9.1"
+url = "https://github.com/fabiocolor/Faded-Balancer-OFX/releases/download/v1.9.1/FadedBalancerPro-ofx-bundle-linux-x86_64.tar.gz"
+sha256 = "f0ec3dc9f8a633ff73ba6faf195c069586c201bf0704cf49e9f1ae40f87703e3"
+expected_files = ["FadedBalancerPro.ofx.bundle/Contents/Linux-x86-64/FadedBalancerPro.ofx"]
