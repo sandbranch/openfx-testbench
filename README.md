@@ -26,7 +26,7 @@ cargo run --release -- list           # the names you can use
 cargo run --release -- self-check     # only test the bench itself
 ```
 
-The first run also downloads the plug-ins (about 20 MB) and builds one tool.
+The first run also downloads the plug-ins (about 25 MB) and builds one tool.
 Everything lands in `work/`, which you can delete at any time. No graphics card
 is needed.
 

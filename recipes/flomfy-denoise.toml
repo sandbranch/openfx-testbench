@@ -7,7 +7,7 @@ url = "https://github.com/lukaszomasta/Flomfy_Denoise_OFX/releases/download/v1.1
 sha256 = "500fa58b8e3d433fb8290d89e3b24a56013d1980a8d3c85104f83a9507333a06"
 expected_files = ["FlomfyDenoise.ofx.bundle/Contents/Linux-x86-64/FlomfyDenoise.ofx"]
 
-remarks = ["It can hang now and then, and the bench has seen it once: a render that takes 1 second was still stuck after 20. In 135 later runs it did not happen. The most likely cause is a race in the plug-in's own thread pool (class Pool in src/fd_core.cpp, version 1.1.0): compiled on its own and given many small jobs, that class got stuck within a minute, after also doing 2 jobs wrongly."]
+remarks = ["It sometimes hangs or crashes, so one clean run proves little. On a busy 24-thread machine, 300 separate runs of five small frames in ofxtesthost, four at a time, gave 294 good ones, 4 that were stuck until the 20 second limit and 2 that crashed. The likely cause is a race in the plug-in's own thread pool (class Pool in src/fd_core.cpp, version 1.1.0): that class, compiled on its own and given many small jobs, also got stuck."]
 
 [[findings]]
 check = "clean_picture"
@@ -17,4 +17,4 @@ text = "On a smooth gradient without any noise, at the default settings, every p
 [[findings]]
 check = "*"
 fault = "plug-in"
-text = "Most likely the occasional hang described in the remark below."
+text = "Most likely the occasional hang or crash described in the remark below."
